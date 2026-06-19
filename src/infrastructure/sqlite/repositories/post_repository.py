@@ -89,3 +89,6 @@ class PostRepository:
         except Exception as e:
             self.db.rollback()
             raise DatabaseError(f"Ошибка удаления поста: {str(e)}")
+
+    def get_popular(self, limit: int = 10) -> List[Post]:
+        return self.db.query(Post).order_by(Post.views.desc()).limit(limit).all()

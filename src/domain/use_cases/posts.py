@@ -63,3 +63,7 @@ class PostUseCase:
                 raise NotFoundError("Пост", id=post_id)
         except DatabaseError as e:
             raise e
+
+def get_popular(self) -> List[PostOut]:
+    posts = self.repo.get_popular()
+    return [PostOut.model_validate(post) for post in posts]

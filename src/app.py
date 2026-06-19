@@ -1,5 +1,6 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from starlette.middleware.cors import CORSMiddleware
 
 from src.api.posts import router as posts_router
@@ -9,6 +10,8 @@ from src.api.users import router as users_router
 from src.api.location import router as location_router
 from src.api.auth import router as auth_router
 from src.api.pages import router as pages_router
+from src.api.reactions import router as reactions_router
+
 
 # Импортируем наши исключения
 from src.core.exceptions import NotFoundException, AlreadyExistsException, InfrastructureException
@@ -48,5 +51,7 @@ def create_app() -> FastAPI:
     app.include_router(comments_router, prefix="/api/v1")
     app.include_router(location_router, prefix="/api/v1")
     app.include_router(pages_router, prefix="/api/v1")
+    app.include_router(reactions_router)
+    app.mount("/static", StaticFiles(directory="static"), name="static")
 
     return app

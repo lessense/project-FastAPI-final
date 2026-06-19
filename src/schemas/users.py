@@ -5,8 +5,10 @@ from typing import Optional
 
 class UserBase(BaseModel):
     # Используем EmailStr для автоматической проверки формата почты
-    username: str = Field(..., max_length=150)
-    email: str = Field(..., max_length=254)
+    username: str = Field(..., min_length=3, max_length=150)
+    email: Optional[str] = Field(None, max_length=254)
+    avatar: Optional[str] = Field(None, max_length=500)
+    bio: Optional[str] = Field(None, max_length=500)
 
     @field_validator('username')
     @classmethod
@@ -28,7 +30,7 @@ class UserBase(BaseModel):
 
 
 class UserCreate(UserBase):
-    password: str = Field(..., min_length=8, max_length=128)
+    password: str = Field(..., min_length=6)
 
     @field_validator('password')
     @classmethod
@@ -39,9 +41,12 @@ class UserCreate(UserBase):
 
 
 class UserUpdate(BaseModel):
-    username: Optional[str] = Field(None, max_length=150)
+    username: Optional[str] = Field(None, min_length=3, max_length=150)
     email: Optional[str] = Field(None, max_length=254)
-    password: Optional[str] = Field(None, min_length=8, max_length=128)
+    avatar: Optional[str] = Field(None, max_length=500)
+    bio: Optional[str] = Field(None, max_length=500)
+    password: Optional[str] = Field(None, min_length=6)
+    is_superuser: Optional[bool] = None
 
     @field_validator('username', 'email', 'password')
     @classmethod
@@ -53,8 +58,17 @@ class UserUpdate(BaseModel):
 
 class UserOut(UserBase):
     id: int
-    date_joined: datetime
     is_active: bool
     is_staff: bool
+    is_superuser: bool
+    created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+class UserProfile(BaseModel):
+    id: int
+    username: str
+    email: Optional[str] = None
+    avatar: Optional[str] = None
+    bio: Optional[str] = None
+    created_at: datetime

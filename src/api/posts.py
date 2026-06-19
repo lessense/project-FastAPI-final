@@ -9,6 +9,7 @@ from src.core.exceptions import AppException, NotFoundError, AlreadyExistsError,
 from src.core.security import get_current_user
 from src.infrastructure.sqlite.models.users import User
 from src.infrastructure.sqlite.database import get_db
+from src.infrastructure.sqlite.models.posts import Post
 
 router = APIRouter(prefix="/posts", tags=["Posts"])
 
@@ -25,15 +26,18 @@ async def get_all_posts(use_case: PostUseCase = Depends(get_use_case)):
 
 
 @router.get("/{post_id}", response_model=PostOut)
-async def get_one_post(
-    post_id: int,
-    use_case: PostUseCase = Depends(get_use_case)
-):
-    """Получить пост по ID (доступно всем)."""
-    try:
-        return use_case.get_by_id(post_id)
-    except AppException as e:
-        raise HTTPException(status_code=e.status_code, detail=e.message)
+async def get_one_post(post_id: int, db: Session = Depends(get_db)):
+    """Получить пост по ID (увеличивает счётчик просмотров)."""
+    post = db.query(Post).filter(Post.id == post_id).first()
+    if not post:
+        raise HTTPException(status_code=404, detail="Пост не найден")
+
+    # Увеличиваем счётчик просмотров
+    post.views += 1
+    db.commit()
+    db.refresh(post)
+
+    return post
 
 
 @router.post("/", response_model=PostOut, status_code=status.HTTP_201_CREATED)
@@ -94,3 +98,9 @@ async def delete_post(
         raise HTTPException(status_code=500, detail=e.message)
     except AppException as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
+
+@router.get("/popular/", response_model=List[PostOut])
+async def get_popular_posts(db: Session = Depends(get_db)):
+    """Получить самые популярные посты (по просмотрам)."""
+    posts = db.query(Post).order_by(Post.views.desc()).limit(10).all()
+    return posts
